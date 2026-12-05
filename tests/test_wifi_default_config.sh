@@ -52,7 +52,7 @@ EOF
 cp "$MODERN_UC_FILE" "$TMP_DIR/mac80211.uc.orig"
 
 # 执行 Settings.sh 中历史原版的 sed 替换命令
-WRT_SSID="OWRT"
+WRT_SSID="SuperNet"
 WRT_WORD="12345678"
 sed -i "s/ssid='.*'/ssid='$WRT_SSID'/g" "$MODERN_UC_FILE"
 sed -i "s/key='.*'/key='$WRT_WORD'/g" "$MODERN_UC_FILE"
@@ -62,8 +62,8 @@ if ! cmp -s "$MODERN_UC_FILE" "$TMP_DIR/mac80211.uc.orig"; then
     echo "FAIL: Expected legacy sed to be a no-op on modern mac80211.uc, but file was modified!" >&2
     exit 1
 fi
-if grep -q "OWRT" "$MODERN_UC_FILE"; then
-    echo "FAIL: Unexpected match for OWRT found in mac80211.uc!" >&2
+if grep -q "SuperNet" "$MODERN_UC_FILE"; then
+    echo "FAIL: Unexpected match for SuperNet found in mac80211.uc!" >&2
     exit 1
 fi
 if grep -q "12345678" "$MODERN_UC_FILE"; then
@@ -142,7 +142,7 @@ chmod +x "$MOCK_BUGGY_UCI"
 
 # 执行 cb41bda 的缺陷执行块（无视既有配置无差别覆写）
 (
-    SSID="OWRT"
+    SSID="SuperNet"
     KEY="12345678"
     dev_idx=0
     while "$MOCK_BUGGY_UCI" get wireless.@wifi-device[$dev_idx] >/dev/null 2>&1; do
@@ -161,16 +161,16 @@ chmod +x "$MOCK_BUGGY_UCI"
     done
 )
 
-# 断言：已明确复现 cb41bda 的缺陷——无视用户既有配置，盲目注入默认 OWRT 与 12345678
-if ! grep -q "wireless.@wifi-iface\[0\].ssid=OWRT" "$MOCK_BUGGY_UCI_LOG"; then
-    echo "FAIL: Expected cb41bda logic to clobber user SSID with OWRT, but it did not!" >&2
+# 断言：已明确复现 cb41bda 的缺陷——无视用户既有配置，盲目注入默认 SuperNet 与 12345678
+if ! grep -q "wireless.@wifi-iface\[0\].ssid=SuperNet" "$MOCK_BUGGY_UCI_LOG"; then
+    echo "FAIL: Expected cb41bda logic to clobber user SSID with SuperNet, but it did not!" >&2
     exit 1
 fi
 if ! grep -q "wireless.@wifi-iface\[0\].key=12345678" "$MOCK_BUGGY_UCI_LOG"; then
     echo "FAIL: Expected cb41bda logic to clobber user key with 12345678, but it did not!" >&2
     exit 1
 fi
-echo "PASS: Confirmed bug reproduction: cb41bda logic unconditionally overwrites existing custom WiFi with OWRT/12345678."
+echo "PASS: Confirmed bug reproduction: cb41bda logic unconditionally overwrites existing custom WiFi with SuperNet/12345678."
 
 # -----------------------------------------------------------------------------
 # 2. 构建期验证：验证 Settings.sh 正确生成 /etc/uci-defaults/99-default-wifi
@@ -185,7 +185,7 @@ touch "$MOCK_BUILD_TREE/.config"
 
 (
     cd "$MOCK_BUILD_TREE"
-    export WRT_SSID="OWRT"
+    export WRT_SSID="SuperNet"
     export WRT_WORD="12345678"
     export WRT_TARGET="QUALCOMMAX"
     export WRT_CONFIG="IPQ60XX-WIFI-YES"
@@ -210,8 +210,8 @@ sh -n "$TARGET_DEFAULT_SCRIPT" || {
 }
 
 # 必须包含默认 SSID 和 KEY
-if ! grep -q "OWRT" "$TARGET_DEFAULT_SCRIPT"; then
-    echo "FAIL: 99-default-wifi does not contain expected SSID OWRT!" >&2
+if ! grep -q "SuperNet" "$TARGET_DEFAULT_SCRIPT"; then
+    echo "FAIL: 99-default-wifi does not contain expected SSID SuperNet!" >&2
     exit 1
 fi
 if ! grep -q "12345678" "$TARGET_DEFAULT_SCRIPT"; then
@@ -412,10 +412,10 @@ for r in 0 1 2; do
     fi
 done
 
-# 验证 tri-band 3 个 AP 接口全部设置了 SSID=OWRT, encryption=psk2, key=12345678
+# 验证 tri-band 3 个 AP 接口全部设置了 SSID=SuperNet, encryption=psk2, key=12345678
 for r in 0 1 2; do
-    if ! grep -qE "(wireless\.default_radio${r}\.ssid=OWRT|wireless\.@wifi-iface\[${r}\]\.ssid=OWRT)" "$SETS_LOG"; then
-        echo "FAIL: Radio interface ${r} SSID was not set to OWRT!" >&2
+    if ! grep -qE "(wireless\.default_radio${r}\.ssid=SuperNet|wireless\.@wifi-iface\[${r}\]\.ssid=SuperNet)" "$SETS_LOG"; then
+        echo "FAIL: Radio interface ${r} SSID was not set to SuperNet!" >&2
         cat "$SETS_LOG" >&2
         exit 1
     fi
@@ -430,7 +430,7 @@ for r in 0 1 2; do
         exit 1
     fi
 done
-echo "PASS: Runtime simulation verified fresh boot tri-band radio0/1/2 fully initialized with disabled=0, CN, OWRT, psk2, 12345678."
+echo "PASS: Runtime simulation verified fresh boot tri-band radio0/1/2 fully initialized with disabled=0, CN, SuperNet, psk2, 12345678."
 
 # -----------------------------------------------------------------------------
 # 4b. 保留配置升级场景：验证已有自定义配置时 99-default-wifi 零修改绝对保护
@@ -575,8 +575,8 @@ if ! cmp -s "$SIM_ROOT_UPGRADE/etc/config/wireless" "$SIM_ROOT_UPGRADE/etc/confi
     exit 1
 fi
 
-# 断言：用户配置中绝对未混入默认 OWRT 或 12345678
-if grep -q "OWRT" "$SIM_ROOT_UPGRADE/etc/config/wireless" || grep -q "12345678" "$SIM_ROOT_UPGRADE/etc/config/wireless"; then
+# 断言：用户配置中绝对未混入默认 SuperNet 或 12345678
+if grep -q "SuperNet" "$SIM_ROOT_UPGRADE/etc/config/wireless" || grep -q "12345678" "$SIM_ROOT_UPGRADE/etc/config/wireless"; then
     echo "FAIL: Default credentials found in preserved wireless configuration!" >&2
     exit 1
 fi
