@@ -52,7 +52,7 @@ EOF
 cp "$MODERN_UC_FILE" "$TMP_DIR/mac80211.uc.orig"
 
 # 执行 Settings.sh 中历史原版的 sed 替换命令
-WRT_SSID="SuperNet"
+WRT_SSID="OWRT"
 WRT_WORD="12345678"
 sed -i "s/ssid='.*'/ssid='$WRT_SSID'/g" "$MODERN_UC_FILE"
 sed -i "s/key='.*'/key='$WRT_WORD'/g" "$MODERN_UC_FILE"
@@ -62,8 +62,8 @@ if ! cmp -s "$MODERN_UC_FILE" "$TMP_DIR/mac80211.uc.orig"; then
     echo "FAIL: Expected legacy sed to be a no-op on modern mac80211.uc, but file was modified!" >&2
     exit 1
 fi
-if grep -q "SuperNet" "$MODERN_UC_FILE"; then
-    echo "FAIL: Unexpected match for SuperNet found in mac80211.uc!" >&2
+if grep -q "OWRT" "$MODERN_UC_FILE"; then
+    echo "FAIL: Unexpected match for OWRT found in mac80211.uc!" >&2
     exit 1
 fi
 if grep -q "12345678" "$MODERN_UC_FILE"; then
@@ -142,7 +142,7 @@ chmod +x "$MOCK_BUGGY_UCI"
 
 # 执行 cb41bda 的缺陷执行块（无视既有配置无差别覆写）
 (
-    SSID="SuperNet"
+    SSID="OWRT"
     KEY="12345678"
     dev_idx=0
     while "$MOCK_BUGGY_UCI" get wireless.@wifi-device[$dev_idx] >/dev/null 2>&1; do
@@ -161,16 +161,16 @@ chmod +x "$MOCK_BUGGY_UCI"
     done
 )
 
-# 断言：已明确复现 cb41bda 的缺陷——无视用户既有配置，盲目注入默认 SuperNet 与 12345678
-if ! grep -q "wireless.@wifi-iface\[0\].ssid=SuperNet" "$MOCK_BUGGY_UCI_LOG"; then
-    echo "FAIL: Expected cb41bda logic to clobber user SSID with SuperNet, but it did not!" >&2
+# 断言：已明确复现 cb41bda 的缺陷——无视用户既有配置，盲目注入默认 OWRT 与 12345678
+if ! grep -q "wireless.@wifi-iface\[0\].ssid=OWRT" "$MOCK_BUGGY_UCI_LOG"; then
+    echo "FAIL: Expected cb41bda logic to clobber user SSID with OWRT, but it did not!" >&2
     exit 1
 fi
 if ! grep -q "wireless.@wifi-iface\[0\].key=12345678" "$MOCK_BUGGY_UCI_LOG"; then
     echo "FAIL: Expected cb41bda logic to clobber user key with 12345678, but it did not!" >&2
     exit 1
 fi
-echo "PASS: Confirmed bug reproduction: cb41bda logic unconditionally overwrites existing custom WiFi with SuperNet/12345678."
+echo "PASS: Confirmed bug reproduction: cb41bda logic unconditionally overwrites existing custom WiFi with OWRT/12345678."
 
 # -----------------------------------------------------------------------------
 # 2. 构建期验证：验证 Settings.sh 正确生成 /etc/uci-defaults/99-default-wifi
@@ -185,7 +185,7 @@ touch "$MOCK_BUILD_TREE/.config"
 
 (
     cd "$MOCK_BUILD_TREE"
-    export WRT_SSID="SuperNet"
+    export WRT_SSID="OWRT"
     export WRT_WORD="12345678"
     export WRT_TARGET="QUALCOMMAX"
     export WRT_CONFIG="IPQ60XX-WIFI-YES"
@@ -210,8 +210,8 @@ sh -n "$TARGET_DEFAULT_SCRIPT" || {
 }
 
 # 必须包含默认 SSID 和 KEY
-if ! grep -q "SuperNet" "$TARGET_DEFAULT_SCRIPT"; then
-    echo "FAIL: 99-default-wifi does not contain expected SSID SuperNet!" >&2
+if ! grep -q "OWRT" "$TARGET_DEFAULT_SCRIPT"; then
+    echo "FAIL: 99-default-wifi does not contain expected SSID OWRT!" >&2
     exit 1
 fi
 if ! grep -q "12345678" "$TARGET_DEFAULT_SCRIPT"; then
@@ -412,10 +412,10 @@ for r in 0 1 2; do
     fi
 done
 
-# 验证 tri-band 3 个 AP 接口全部设置了 SSID=SuperNet, encryption=psk2, key=12345678
+# 验证 tri-band 3 个 AP 接口全部设置了 SSID=OWRT, encryption=psk2, key=12345678
 for r in 0 1 2; do
-    if ! grep -qE "(wireless\.default_radio${r}\.ssid=SuperNet|wireless\.@wifi-iface\[${r}\]\.ssid=SuperNet)" "$SETS_LOG"; then
-        echo "FAIL: Radio interface ${r} SSID was not set to SuperNet!" >&2
+    if ! grep -qE "(wireless\.default_radio${r}\.ssid=OWRT|wireless\.@wifi-iface\[${r}\]\.ssid=OWRT)" "$SETS_LOG"; then
+        echo "FAIL: Radio interface ${r} SSID was not set to OWRT!" >&2
         cat "$SETS_LOG" >&2
         exit 1
     fi
@@ -430,7 +430,7 @@ for r in 0 1 2; do
         exit 1
     fi
 done
-echo "PASS: Runtime simulation verified fresh boot tri-band radio0/1/2 fully initialized with disabled=0, CN, SuperNet, psk2, 12345678."
+echo "PASS: Runtime simulation verified fresh boot tri-band radio0/1/2 fully initialized with disabled=0, CN, OWRT, psk2, 12345678."
 
 # -----------------------------------------------------------------------------
 # 4b. 保留配置升级场景：验证已有自定义配置时 99-default-wifi 零修改绝对保护
@@ -575,8 +575,8 @@ if ! cmp -s "$SIM_ROOT_UPGRADE/etc/config/wireless" "$SIM_ROOT_UPGRADE/etc/confi
     exit 1
 fi
 
-# 断言：用户配置中绝对未混入默认 SuperNet 或 12345678
-if grep -q "SuperNet" "$SIM_ROOT_UPGRADE/etc/config/wireless" || grep -q "12345678" "$SIM_ROOT_UPGRADE/etc/config/wireless"; then
+# 断言：用户配置中绝对未混入默认 OWRT 或 12345678
+if grep -q "OWRT" "$SIM_ROOT_UPGRADE/etc/config/wireless" || grep -q "12345678" "$SIM_ROOT_UPGRADE/etc/config/wireless"; then
     echo "FAIL: Default credentials found in preserved wireless configuration!" >&2
     exit 1
 fi
@@ -1067,13 +1067,17 @@ if [ ! -f "$CUSTOM_KEEP_FILE" ]; then
     echo "FAIL: $CUSTOM_KEEP_FILE was not created by Settings.sh!" >&2
     exit 1
 fi
-for req_path in "/etc/docker/daemon.json" "/etc/adguardhome.yaml" "/root/.ssh/" "/etc/rc.d/S80https-dns-proxy" "/etc/rc.d/*https-dns-proxy"; do
+for req_path in "/etc/docker/daemon.json" "/etc/adguardhome.yaml" "/root/.ssh/"; do
     if ! grep -Fxq "$req_path" "$CUSTOM_KEEP_FILE"; then
         echo "FAIL: $CUSTOM_KEEP_FILE missing declared path $req_path!" >&2
         exit 1
     fi
 done
-echo "PASS: 99-ax6600-custom keep.d whitelist correctly generated with all required non-UCI assets."
+if grep -q "rc.d" "$CUSTOM_KEEP_FILE"; then
+    echo "FAIL: $CUSTOM_KEEP_FILE must NOT contain /etc/rc.d/ system service symlinks!" >&2
+    exit 1
+fi
+echo "PASS: 99-ax6600-custom keep.d whitelist correctly generated with required non-UCI assets and excludes system service symlinks."
 
 # -----------------------------------------------------------------------------
 # 9. 现代 ucode 模板 (mac80211.uc) 与经典 shell 模板 (mac80211.sh) 原生修改验证
@@ -1307,24 +1311,25 @@ if [ -f "$MOCK_INSTROOT_HDP/etc/rc.d/S80https-dns-proxy" ] || [ -n "$(find "$MOC
 fi
 echo "PASS: Build-time protection verified: exit 1 preserves script in rootfs and cleans up *https-dns-proxy symlinks."
 
-# 11b: 全新刷机 / 首次启动场景：识别上游残留指纹 (heartbeat.melmac.ca / force_dns_port) 并重写为国内安全待命模板，禁用自启
-echo "--- Test 11b: Fresh install with upstream factory default fingerprint: rewrite to standby domestic template and disable service ---"
-SIM_HDP_FRESH="$TMP_DIR/sim_hdp_fresh"
-mkdir -p "$SIM_HDP_FRESH/etc/config" "$SIM_HDP_FRESH/etc/init.d" "$SIM_HDP_FRESH/etc/rc.d"
-touch "$SIM_HDP_FRESH/etc/rc.d/S80https-dns-proxy"
+# 11b: 存在即信任原则验证 (Trust Existing Configuration)：即使用户配置保留了官方默认心跳域 (heartbeat.melmac.ca)，升级时也 100% 信任并原样保留，绝不误杀重写
+echo "--- Test 11b: Trust Existing Configuration: pre-existing config with default heartbeat is 100% preserved ---"
+SIM_HDP_EXISTING="$TMP_DIR/sim_hdp_existing"
+mkdir -p "$SIM_HDP_EXISTING/etc/config" "$SIM_HDP_EXISTING/etc/init.d" "$SIM_HDP_EXISTING/etc/rc.d"
+touch "$SIM_HDP_EXISTING/etc/rc.d/S80https-dns-proxy"
 
-# 模拟上游软件包自带的默认出厂配置文件（含海外节点与独有出厂指纹）
-cat << 'EOF_UPSTREAM_HDP' > "$SIM_HDP_FRESH/etc/config/https-dns-proxy"
+# 模拟用户在 Web 页面自定义了实例，但心跳域保留了官方默认 heartbeat.melmac.ca
+cat << 'EOF_USER_HDP' > "$SIM_HDP_EXISTING/etc/config/https-dns-proxy"
 config main 'config'
 	option update_dnsmasq_config '*'
-	option force_dns_port '53'
-
-config https-dns-proxy 'upstream_google'
-	option resolver_url 'https://dns.google/dns-query'
 	option heartbeat 'heartbeat.melmac.ca'
-EOF_UPSTREAM_HDP
 
-cat << 'EOF_MOCK_HDP_INIT' > "$SIM_HDP_FRESH/etc/init.d/https-dns-proxy"
+config https-dns-proxy 'custom_cf'
+	option resolver_url 'https://cloudflare-dns.com/dns-query'
+	option listen_addr '127.0.0.1'
+	option listen_port '5053'
+EOF_USER_HDP
+
+cat << 'EOF_MOCK_HDP_INIT' > "$SIM_HDP_EXISTING/etc/init.d/https-dns-proxy"
 #!/bin/sh
 INIT_DIR="$(cd "$(dirname "$0")" && pwd)"
 case "$1" in
@@ -1333,39 +1338,28 @@ case "$1" in
         ;;
 esac
 EOF_MOCK_HDP_INIT
-chmod +x "$SIM_HDP_FRESH/etc/init.d/https-dns-proxy"
+chmod +x "$SIM_HDP_EXISTING/etc/init.d/https-dns-proxy"
 
-SIM_ROOT="$SIM_HDP_FRESH" sh "$HDP_UCI_DEFAULT"
+SIM_ROOT="$SIM_HDP_EXISTING" sh "$HDP_UCI_DEFAULT"
 
-if [ -f "$SIM_HDP_FRESH/etc/rc.d/S80https-dns-proxy" ]; then
-    echo "FAIL: https-dns-proxy service was not disabled on fresh install!" >&2
+# 必须保持用户的原有软链接与原有配置，绝对不执行覆写，退出状态为 0
+if ! grep -q "custom_cf" "$SIM_HDP_EXISTING/etc/config/https-dns-proxy"; then
+    echo "FAIL: User custom instance was overwritten due to heuristic heartbeat match!" >&2
     exit 1
 fi
-if grep -q "heartbeat.melmac.ca" "$SIM_HDP_FRESH/etc/config/https-dns-proxy"; then
-    echo "FAIL: Upstream fingerprint heartbeat.melmac.ca was not eliminated!" >&2
+if ! grep -q "cloudflare-dns.com" "$SIM_HDP_EXISTING/etc/config/https-dns-proxy"; then
+    echo "FAIL: User resolver URL was wiped!" >&2
     exit 1
 fi
-if grep -q "force_dns_port" "$SIM_HDP_FRESH/etc/config/https-dns-proxy"; then
-    echo "FAIL: Upstream force_dns_port was not eliminated!" >&2
+if grep -q "doh.pub" "$SIM_HDP_EXISTING/etc/config/https-dns-proxy"; then
+    echo "FAIL: Standby template unexpectedly overwritten over existing config!" >&2
     exit 1
 fi
-if ! grep -q "dnsmasq_config_update '\*'" "$SIM_HDP_FRESH/etc/config/https-dns-proxy"; then
-    echo "FAIL: Official standard option dnsmasq_config_update '*' is missing or misspelled!" >&2
+if [ ! -f "$SIM_HDP_EXISTING/etc/rc.d/S80https-dns-proxy" ]; then
+    echo "FAIL: Existing service symlink was mistakenly deleted during sysupgrade!" >&2
     exit 1
 fi
-if ! grep -q "option force_dns '0'" "$SIM_HDP_FRESH/etc/config/https-dns-proxy"; then
-    echo "FAIL: Anti-hijack protection option force_dns '0' is missing!" >&2
-    exit 1
-fi
-if ! grep -q "https://doh.pub/dns-query" "$SIM_HDP_FRESH/etc/config/https-dns-proxy"; then
-    echo "FAIL: DNSPod template was not written to https-dns-proxy config!" >&2
-    exit 1
-fi
-if ! grep -q "https://dns.alidns.com/dns-query" "$SIM_HDP_FRESH/etc/config/https-dns-proxy"; then
-    echo "FAIL: AliDNS template was not written to https-dns-proxy config!" >&2
-    exit 1
-fi
-echo "PASS: Fresh install scenario verified: upstream fingerprint recognized, service disabled, and domestic standby template injected."
+echo "PASS: Trust Existing Configuration verified: user config with default heartbeat is 100% preserved without overwrite."
 
 # 11b-2: 全新刷机且无既有配置场景：生成安全国内待命模板并禁用自启软链接
 echo "--- Test 11b-2: Fresh install with no pre-existing config: generate standby domestic template and disable service ---"
@@ -1440,22 +1434,18 @@ if [ ! -f "$SIM_HDP_UPGRADE/etc/rc.d/S80https-dns-proxy" ]; then
 fi
 echo "PASS: Sysupgrade scenario (enabled service) verified: existing custom configuration and enabled service state 100% preserved."
 
-# 11d: 验证 sysupgrade keep.d 白名单正确包含 https-dns-proxy 启停状态双轨守护
-echo "--- Test 11d: Verify keep.d whitelist contains dual-track protection for https-dns-proxy ---"
+# 11d: 验证 sysupgrade keep.d 白名单严格遵循 OpenWrt 规范，绝不包含 /etc/rc.d/ 系统服务软链接
+echo "--- Test 11d: Verify keep.d whitelist adheres to OpenWrt standards and excludes /etc/rc.d/ ---"
 CUSTOM_KEEP_PATH="$MOCK_BUILD_TREE/package/base-files/files/lib/upgrade/keep.d/99-ax6600-custom"
 if [ ! -f "$CUSTOM_KEEP_PATH" ]; then
     echo "FAIL: 99-ax6600-custom keep.d file is missing!" >&2
     exit 1
 fi
-if ! grep -Fxq "/etc/rc.d/S80https-dns-proxy" "$CUSTOM_KEEP_PATH"; then
-    echo "FAIL: /etc/rc.d/S80https-dns-proxy is missing from 99-ax6600-custom keep whitelist!" >&2
+if grep -q "rc.d" "$CUSTOM_KEEP_PATH"; then
+    echo "FAIL: 99-ax6600-custom keep whitelist unexpectedly contains /etc/rc.d/ symlinks!" >&2
     exit 1
 fi
-if ! grep -Fxq "/etc/rc.d/*https-dns-proxy" "$CUSTOM_KEEP_PATH"; then
-    echo "FAIL: /etc/rc.d/*https-dns-proxy is missing from 99-ax6600-custom keep whitelist!" >&2
-    exit 1
-fi
-echo "PASS: Keep.d whitelist verified: /etc/rc.d/S80https-dns-proxy and wildcard *https-dns-proxy are properly protected."
+echo "PASS: Keep.d whitelist verified: strictly contains non-UCI user data assets and excludes system service symlinks."
 
 # 11e: 保留配置升级场景（用户此前主动禁用了服务）：升级后绝不意外复活自启软链接
 echo "--- Test 11e: Sysupgrade scenario with disabled service: verify service is NOT accidentally resurrected ---"
@@ -1632,6 +1622,160 @@ if ! echo "$SPEC_FLASH" | grep -Fq "192.168.123.1"; then
     exit 1
 fi
 echo "PASS: Special character escaping verified: WRT_NAME with & and / and custom WRT_IP correctly handled without sed syntax error."
+
+# 11i: 用户真实 LuCI Web 界面自定义配置场景（含 force_dns_port、dns.alidns.com、自定义心跳与超时）：
+# 验证在 sysupgrade 保留配置升级下 100% 保持用户配置，绝对不误判为出厂残留，绝对不覆写重置，且软链接不被误删
+echo "--- Test 11i: Real-world LuCI Web UI config scenario (force_dns_port, dns.alidns.com, custom heartbeat): 100% preserved ---"
+SIM_HDP_REAL_WEB="$TMP_DIR/sim_hdp_real_web"
+mkdir -p "$SIM_HDP_REAL_WEB/etc/config" "$SIM_HDP_REAL_WEB/etc/init.d" "$SIM_HDP_REAL_WEB/etc/rc.d"
+
+# 严格复现用户在 Web 页面中配置的完整真实内容（对应截图：强制本地设备使用路由器 DNS、阿里心跳域、10秒超时、自定义实例）
+cat << 'EOF_REAL_WEB_HDP' > "$SIM_HDP_REAL_WEB/etc/config/https-dns-proxy"
+config main 'config'
+	option dnsmasq_config_update '*'
+	option force_dns '1'
+	list force_dns_port '53'
+	option canary_domains_icloud '1'
+	option canary_domains_mozilla '1'
+	option heartbeat 'dns.alidns.com'
+	option heartbeat_sleep '10'
+	option heartbeat_timeout '10'
+
+config https-dns-proxy 'custom_prod_primary'
+	option bootstrap_dns '223.5.5.5,119.29.29.29'
+	option resolver_url 'https://dns.alidns.com/dns-query'
+	option listen_addr '127.0.0.1'
+	option listen_port '5053'
+EOF_REAL_WEB_HDP
+
+# 模拟用户在升级前已启用服务（存在系统自启软链接）
+touch "$SIM_HDP_REAL_WEB/etc/rc.d/S80https-dns-proxy"
+
+cat << 'EOF_MOCK_REAL_INIT' > "$SIM_HDP_REAL_WEB/etc/init.d/https-dns-proxy"
+#!/bin/sh
+INIT_DIR="$(cd "$(dirname "$0")" && pwd)"
+case "$1" in
+    disable)
+        rm -f "$INIT_DIR/../rc.d/"*https-dns-proxy
+        ;;
+esac
+EOF_MOCK_REAL_INIT
+chmod +x "$SIM_HDP_REAL_WEB/etc/init.d/https-dns-proxy"
+
+# 执行 97-default-https-dns-proxy
+SIM_ROOT="$SIM_HDP_REAL_WEB" sh "$HDP_UCI_DEFAULT"
+
+# 验证断言 1：用户的配置绝不能被重置，必须 100% 完整保留
+if ! grep -q "option heartbeat 'dns.alidns.com'" "$SIM_HDP_REAL_WEB/etc/config/https-dns-proxy"; then
+    echo "FAIL: User custom heartbeat was wiped during upgrade!" >&2
+    exit 1
+fi
+if ! grep -q "list force_dns_port '53'" "$SIM_HDP_REAL_WEB/etc/config/https-dns-proxy"; then
+    echo "FAIL: User force_dns_port was erroneously wiped!" >&2
+    exit 1
+fi
+if ! grep -q "option heartbeat_sleep '10'" "$SIM_HDP_REAL_WEB/etc/config/https-dns-proxy"; then
+    echo "FAIL: User heartbeat_sleep option was wiped!" >&2
+    exit 1
+fi
+if ! grep -q "config https-dns-proxy 'custom_prod_primary'" "$SIM_HDP_REAL_WEB/etc/config/https-dns-proxy"; then
+    echo "FAIL: User custom instance was overwritten by default templates!" >&2
+    exit 1
+fi
+
+# 验证断言 2：用户的自启软链接绝不能被强制删除，必须保持启用状态
+if [ ! -f "$SIM_HDP_REAL_WEB/etc/rc.d/S80https-dns-proxy" ]; then
+    echo "FAIL: User enabled service symlink was deleted during real-world upgrade!" >&2
+    exit 1
+fi
+echo "PASS: Real-world LuCI Web UI config scenario verified: user config and enabled state 100% preserved."
+
+# 11j: 源码层 init 脚本启动策略加固验证：离线构建期阻止软链接生成，目标机运行期正常启用
+echo "--- Test 11j: Verify Settings.sh source-level init service patching and offline build-time symlink prevention ---"
+MOCK_BUILD_TREE_INIT="$TMP_DIR/mock_build_tree_init"
+mkdir -p "$MOCK_BUILD_TREE_INIT/feeds/packages/net/https-dns-proxy/files"
+mkdir -p "$MOCK_BUILD_TREE_INIT/package/base-files/files/bin"
+mkdir -p "$MOCK_BUILD_TREE_INIT/package/base-files/files/etc"
+touch "$MOCK_BUILD_TREE_INIT/package/base-files/files/bin/config_generate"
+touch "$MOCK_BUILD_TREE_INIT/package/base-files/files/etc/sysctl.conf"
+touch "$MOCK_BUILD_TREE_INIT/.config"
+
+cat << 'EOF_RAW_INIT' > "$MOCK_BUILD_TREE_INIT/feeds/packages/net/https-dns-proxy/files/https-dns-proxy.init"
+#!/bin/sh /etc/rc.common
+
+USE_PROCD=1
+START=80
+STOP=10
+
+start_service() {
+    procd_open_instance
+    procd_set_param command /usr/bin/https-dns-proxy
+    procd_close_instance
+}
+EOF_RAW_INIT
+
+(
+    cd "$MOCK_BUILD_TREE_INIT"
+    bash "$REPO_ROOT/Scripts/Settings.sh"
+)
+
+PATCHED_INIT="$MOCK_BUILD_TREE_INIT/feeds/packages/net/https-dns-proxy/files/https-dns-proxy.init"
+if ! grep -q '\[ -n "\$IPKG_INSTROOT" \] && START="" || START=80' "$PATCHED_INIT"; then
+    echo "FAIL: https-dns-proxy.init was not correctly patched with offline build-time guard for START!" >&2
+    cat "$PATCHED_INIT" >&2
+    exit 1
+fi
+if ! grep -q '\[ -n "\$IPKG_INSTROOT" \] && STOP="" || STOP=10' "$PATCHED_INIT"; then
+    echo "FAIL: https-dns-proxy.init was not correctly patched with offline build-time guard for STOP!" >&2
+    cat "$PATCHED_INIT" >&2
+    exit 1
+fi
+
+# 验证 rc.common enable 在 IPKG_INSTROOT 非空时不创建软链接
+SIM_OFFLINE_ROOT="$TMP_DIR/sim_offline_root"
+mkdir -p "$SIM_OFFLINE_ROOT/etc/rc.d" "$SIM_OFFLINE_ROOT/etc/init.d"
+cp "$PATCHED_INIT" "$SIM_OFFLINE_ROOT/etc/init.d/https-dns-proxy"
+chmod +x "$SIM_OFFLINE_ROOT/etc/init.d/https-dns-proxy"
+
+cat << 'EOF_MOCK_RC_COMMON' > "$SIM_OFFLINE_ROOT/etc/rc.common"
+#!/bin/sh
+initscript="$1"
+action="$2"
+. "$initscript"
+TARGET_PREFIX="${IPKG_INSTROOT:-${TEST_ONLINE_ROOT:-}}"
+case "$action" in
+    enable)
+        name="$(basename "$initscript")"
+        if [ -n "$START" ]; then
+            ln -sf "../init.d/$name" "${TARGET_PREFIX}/etc/rc.d/S${START}${name}"
+        fi
+        ;;
+esac
+exit 0
+EOF_MOCK_RC_COMMON
+chmod +x "$SIM_OFFLINE_ROOT/etc/rc.common"
+
+# 离线构建场景执行 enable (IPKG_INSTROOT 非空)：
+(
+    export IPKG_INSTROOT="$SIM_OFFLINE_ROOT"
+    sh "$SIM_OFFLINE_ROOT/etc/rc.common" "$SIM_OFFLINE_ROOT/etc/init.d/https-dns-proxy" enable
+)
+if [ -n "$(find "$SIM_OFFLINE_ROOT/etc/rc.d" -name "*https-dns-proxy" 2>/dev/null)" ]; then
+    echo "FAIL: Offline build-time generated unexpected https-dns-proxy symlink in rootfs!" >&2
+    exit 1
+fi
+
+# 目标机在线场景执行 enable (IPKG_INSTROOT 为空)：
+(
+    export IPKG_INSTROOT=""
+    export TEST_ONLINE_ROOT="$SIM_OFFLINE_ROOT"
+    sh "$SIM_OFFLINE_ROOT/etc/rc.common" "$SIM_OFFLINE_ROOT/etc/init.d/https-dns-proxy" enable
+)
+if [ ! -f "$SIM_OFFLINE_ROOT/etc/rc.d/S80https-dns-proxy" ]; then
+    echo "FAIL: Online runtime enable failed to create S80https-dns-proxy symlink!" >&2
+    exit 1
+fi
+echo "PASS: Source-level init service patching verified: offline build creates 0 symlinks, online enable creates S80 symlink."
 
 echo "================================================================================"
 echo "=== All Athena AX6600 WiFi Default Config Tests Passed Successfully! ==="
